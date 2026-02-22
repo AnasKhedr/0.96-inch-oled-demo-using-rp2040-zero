@@ -1,34 +1,36 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_SSD1306.h>
 #include <SPI.h>
-#include <cstdint>
 
 // --- Screen Settings ---
-static constexpr std::uint8_t kScreenWidth = 128;
-static constexpr std::uint8_t kScreenHeight = 64;
+static constexpr uint8_t SCREEN_WIDTH = 128;
+static constexpr uint8_t SCREEN_HEIGHT = 64;
 
 // --- RP2040-Zero Pin Mapping ---
-static constexpr std::int8_t kOledSck = 2; // Clock
-static constexpr std::int8_t kOledMosi = 3; // Data
-static constexpr std::int8_t kOledCs = 1; // Chip Select
-static constexpr std::int8_t kOledReset = 4; // Reset
-static constexpr std::int8_t kOledDc = 5; // Data/Command
+static constexpr int8_t OLED_MISO = 0; // Required by Mbed, but unused by OLED
+static constexpr int8_t OLED_MOSI = 3; // Data (D1)
+static constexpr int8_t OLED_SCK = 2; // Clock (D0)
+static constexpr int8_t OLED_CS = 1; // Chip Select
+static constexpr int8_t OLED_RESET = 4; // Reset
+static constexpr int8_t OLED_DC = 5; // Data/Command
 
-// Initialize Display
-Adafruit_SSD1306 display(kScreenWidth, kScreenHeight, &SPI, kOledDc, kOledReset, kOledCs);
+// --- Create Custom Mbed SPI Object ---
+// Order: MISO, MOSI, SCK
+arduino::MbedSPI customSPI(OLED_MISO, OLED_MOSI, OLED_SCK);
+
+// Pass our customSPI object to the display
+Adafruit_SSD1306 display(SCREEN_WIDTH, SCREEN_HEIGHT, &customSPI, OLED_DC, OLED_RESET, OLED_CS);
 
 void setup()
 {
     Serial.begin(115200);
 
-    // Explicitly set pins (Works with Earle Philhower core)
-    SPI.setSCK(kOledSck);
-    SPI.setTX(kOledMosi);
+    // Mbed core doesn't need SPI.setSCK, it uses the pins defined in 'customSPI'
 
     // Initialize display
     if (!display.begin(SSD1306_SWITCHCAPVCC))
     {
-        Serial.println(F("OLED initialization failed!"));
+        Serial.println(F("OLED failed! Check if pins GP2/GP3 are correct."));
         for (;;)
             ;
     }
@@ -47,5 +49,11 @@ void setup()
 
 void loop()
 {
-    // Keep it alive
+    // Heartbeat to prove it's alive
+    static uint32_t lastMillis = 0;
+    if (millis() - lastMillis > 1000)
+    {
+        lastMillis = millis();
+        Serial.println("Running on Mbed...");
+    }
 }
