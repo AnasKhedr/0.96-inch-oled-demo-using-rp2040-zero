@@ -22,8 +22,7 @@ void setup()
     Serial.begin(115200);
 
     // Explicitly set pins (Works with Earle Philhower core)
-    SPI.setSCK(kOledSck);
-    SPI.setTX(kOledMosi);
+    SPI.begin(kOledSck, -1, kOledMosi, kOledCs);
 
     // Initialize display
     if (!display.begin(SSD1306_SWITCHCAPVCC))
